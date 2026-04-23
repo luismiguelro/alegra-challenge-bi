@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HelixCore — Sales Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #fff;
+  color: #111;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── PAGE ── */
+.page { max-width: 1100px; margin: 0 auto; padding: 64px 40px 120px; }
+
+/* ── HEADER ── */
+.header { margin-bottom: 64px; }
+.header-meta {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #999;
+  margin-bottom: 16px;
+}
+.header-title {
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 300;
+  line-height: 1.2;
+  color: #111;
+  letter-spacing: -0.02em;
+  max-width: 700px;
+}
+.header-title strong {
+  font-weight: 600;
+  color: #111;
+}
+.header-rule {
+  margin-top: 32px;
+  height: 1px;
+  background: #111;
+}
+
+/* ── DIAGNOSIS ── */
+.diagnosis {
+  display: flex;
+  gap: 48px;
+  padding: 24px 0;
+  border-bottom: 1px solid #e8e8e8;
+  margin-bottom: 64px;
+  flex-wrap: wrap;
+}
+.diag-item { display: flex; align-items: center; gap: 10px; }
+.diag-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.diag-text { font-size: 12px; color: #333; }
+
+/* ── KPI ROW ── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  margin-bottom: 80px;
+  border-top: 1px solid #e8e8e8;
+}
+.kpi {
+  padding: 32px 0 32px;
+  border-bottom: 1px solid #e8e8e8;
+  padding-right: 32px;
+}
+.kpi:not(:last-child) { border-right: none; }
+.kpi-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #666;
+  margin-bottom: 10px;
+}
+.kpi-val {
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #111;
+}
+.kpi-val.accent { color: #1a5c96; }
+.kpi-val.red    { color: #c0392b; }
+.kpi-val.muted  { color: #333; }
+.kpi-note {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #888;
+  line-height: 1.5;
+}
+
+/* ── SECTION ── */
+.section { margin-bottom: 80px; }
+.section-header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 40px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e8e8e8;
+}
+.section-num {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #888;
+}
+.section-title {
+  font-size: 18px;
+  font-weight: 400;
+  color: #111;
+  letter-spacing: -0.01em;
+}
+.section-note {
+  margin-left: auto;
+  font-size: 11px;
+  color: #888;
+  text-align: right;
+  max-width: 260px;
+  line-height: 1.5;
+}
+
+/* ── GRID ── */
+.g2   { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+.g3   { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 48px; }
+.gw   { display: grid; grid-template-columns: 5fr 4fr; gap: 64px; }
+
+/* ── CHART BLOCK ── */
+.chart-block {}
+.cb-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #888;
+  margin-bottom: 6px;
+}
+.cb-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: #111;
+  margin-bottom: 4px;
+  letter-spacing: -0.01em;
+}
+.cb-sub {
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+.chart-wrap { position: relative; }
+
+/* ── FINDING ── */
+.finding {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e8e8e8;
+  font-size: 12px;
+  color: #444;
+  line-height: 1.7;
+}
+.finding strong { color: #111; font-weight: 500; }
+.finding .tag-red   { color: #c0392b; font-weight: 500; }
+.finding .tag-green { color: #1a7a4a; font-weight: 500; }
+.finding .tag-blue  { color: #1a5c96; font-weight: 500; }
+
+/* ── FUNNEL ── */
+.funnel { padding: 8px 0; }
+.f-row { display: flex; align-items: center; gap: 14px; margin-bottom: 7px; }
+.f-lbl { font-size: 11px; color: #666; width: 120px; text-align: right; flex-shrink: 0; }
+.f-bar-wrap { flex: 1; height: 20px; }
+.f-bar {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  font-size: 10px;
+  font-weight: 500;
+  color: #fff;
+  border-radius: 1px;
+}
+.f-drop { font-size: 11px; width: 48px; text-align: right; flex-shrink: 0; font-weight: 500; }
+
+/* ── STAT PAIR ── */
+.stat-pair { display: flex; gap: 32px; margin-bottom: 24px; }
+.stat-box { flex: 1; }
+.stat-val {
+  font-size: 40px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.stat-lbl { font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: #888; margin-top: 4px; }
+
+/* ── BOT TABLE ── */
+.btable { width: 100%; border-collapse: collapse; }
+.btable th {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #888;
+  padding: 8px 0;
+  border-bottom: 1px solid #e8e8e8;
+  text-align: left;
+}
+.btable td { padding: 10px 0; font-size: 12px; border-bottom: 1px solid #f0f0f0; color: #333; }
+.btable tr:last-child td { border-bottom: none; }
+.val-green { color: #1a7a4a; font-weight: 500; }
+.val-red   { color: #c0392b; font-weight: 500; }
+
+/* ── IMPACT ROW ── */
+.impact-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border-top: 1px solid #e8e8e8;
+  border-bottom: 1px solid #e8e8e8;
+  margin-bottom: 80px;
+}
+.impact-item {
+  padding: 40px 0;
+  padding-right: 40px;
+}
+.impact-item:not(:last-child) { border-right: 1px solid #e8e8e8; }
+.impact-item:not(:first-child) { padding-left: 40px; }
+.impact-num {
+  font-size: 52px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: #1a5c96;
+}
+.impact-desc { margin-top: 8px; font-size: 12px; color: #555; line-height: 1.6; }
+.impact-desc strong { color: #111; font-weight: 500; }
+
+/* ── PRIORITY TABLE ── */
+.ptable-wrap { overflow-x: auto; }
+.ptable { width: 100%; border-collapse: collapse; min-width: 700px; }
+.ptable th {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #666;
+  padding: 10px 0;
+  border-bottom: 1px solid #111;
+  text-align: left;
+  white-space: nowrap;
+}
+.ptable td {
+  padding: 10px 0;
+  font-size: 12px;
+  border-bottom: 1px solid #f0f0f0;
+  color: #333;
+  padding-right: 20px;
+}
+.ptable tr:hover td { color: #111; }
+.ptable tr:last-child td { border-bottom: none; }
+.dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; }
+
+/* ── ACTIONS ── */
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid #e8e8e8; }
+.action-item {
+  padding: 28px 0;
+  padding-right: 40px;
+  border-bottom: 1px solid #e8e8e8;
+  display: flex;
+  gap: 20px;
+}
+.action-item:nth-child(even) { padding-right: 0; padding-left: 40px; border-left: 1px solid #e8e8e8; }
+.act-num { font-size: 11px; font-weight: 600; color: #bbb; letter-spacing: 0.05em; flex-shrink: 0; padding-top: 3px; width: 24px; }
+.act-title { font-size: 13px; font-weight: 500; color: #111; margin-bottom: 4px; }
+.act-detail { font-size: 11px; color: #555; line-height: 1.6; }
+
+/* ── FOOTER ── */
+.footer {
+  margin-top: 80px;
+  padding-top: 24px;
+  border-top: 1px solid #e8e8e8;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #888;
+}
+
+@media (max-width: 860px) {
+  .page { padding: 40px 24px 80px; }
+  .kpi-row, .g2, .g3, .gw, .impact-row, .actions { grid-template-columns: 1fr; }
+  .kpi { border-right: none; }
+  .impact-item { border-right: none !important; padding-left: 0 !important; }
+  .action-item:nth-child(even) { padding-left: 0; border-left: none; }
+  .section-note { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-meta">HelixCore · Sales & RevOps Intelligence · Reto Técnico BI</div>
+    <h1 class="header-title">
+      El equipo hace 12,594 llamadas.<br>
+      El problema no es el volumen —<br>
+      es <strong>dónde, cuándo y a quién.</strong>
+    </h1>
+    <div class="header-rule"></div>
+  </header>
+
+  <!-- DIAGNOSIS -->
+  <div class="diagnosis">
+    <div class="diag-item">
+      <div class="diag-dot" style="background:#c0392b"></div>
+      <span class="diag-text">Funnel roto en 2 puntos críticos</span>
+    </div>
+    <div class="diag-item">
+      <div class="diag-dot" style="background:#e67e22"></div>
+      <span class="diag-text">39% de llamadas fuera del horario del lead</span>
+    </div>
+    <div class="diag-item">
+      <div class="diag-dot" style="background:#1a7a4a"></div>
+      <span class="diag-text">796 leads de alta señal sin trabajar · $172K MRR potencial</span>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label">Leads totales</div>
+      <div class="kpi-val">5,200</div>
+      <div class="kpi-note">7 meses · COL MEX DOM PER CRI</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Win Rate</div>
+      <div class="kpi-val accent">43.7%</div>
+      <div class="kpi-note">303 won de 693 deals formalizados</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Conversión global</div>
+      <div class="kpi-val muted">5.8%</div>
+      <div class="kpi-note">Lead → cliente · 1 de cada 17</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Oportunidad sin trabajar</div>
+      <div class="kpi-val red">796</div>
+      <div class="kpi-note">Leads 3 señales fuertes · sin convertir</div>
+    </div>
+  </div>
+
+  <!-- 01 FUNNEL -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <span class="section-title">Rotura del Funnel y Calidad de Leads</span>
+      <span class="section-note">¿Dónde se pierden las oportunidades?</span>
+    </div>
+    <div class="gw">
+      <div class="chart-block">
+        <div class="cb-label">Análisis de funnel</div>
+        <div class="cb-title">Drop-off por Etapa</div>
+        <div class="cb-sub">5,200 leads entran · 303 compran · dos roturas concentran la caída</div>
+        <div class="funnel" id="funnelWrap"></div>
+        <div class="finding">
+          <span class="tag-red">Rotura 1 — Qualified → SQL: −38.1%</span><br>
+          El equipo trabaja leads que no deberían estar en el pipeline.<br><br>
+          <span class="tag-red">Rotura 2 — Proposal → Closed Won: −56.3%</span><br>
+          "No response after proposal" y "Too expensive" empatan como razón #1 de pérdida.
+        </div>
+      </div>
+      <div class="chart-block">
+        <div class="cb-label">Segmentación</div>
+        <div class="cb-title">Conversión por Canal × Segmento</div>
+        <div class="cb-sub">AccountantFirm convierte 3.3× más que SMB en todos los canales</div>
+        <div class="chart-wrap" style="height:300px"><canvas id="channelChart"></canvas></div>
+        <div class="finding">
+          <span class="tag-blue">Referral + AccountantFirm: 15.1%</span> — canal más eficiente.<br>
+          <span class="tag-red">Outbound SMB: 2.5%</span> — mayor esfuerzo, menor retorno del dataset.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 02 CONTACTABILITY -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <span class="section-title">Contactabilidad y Eficiencia del Equipo</span>
+      <span class="section-note">¿Por qué no conectamos con leads que sí tienen intención?</span>
+    </div>
+    <div class="g3">
+
+      <div class="chart-block">
+        <div class="cb-label">Timing de llamadas</div>
+        <div class="cb-title">Horario del Lead</div>
+        <div class="cb-sub">El 39% de llamadas se hacen fuera del horario laboral del lead</div>
+        <div class="stat-pair">
+          <div class="stat-box">
+            <div class="stat-val" style="color:#1a7a4a">65.5%</div>
+            <div class="stat-lbl">Dentro horario</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" style="color:#c0392b">45.4%</div>
+            <div class="stat-lbl">Fuera horario</div>
+          </div>
+        </div>
+        <div class="chart-wrap" style="height:140px"><canvas id="hoursChart"></canvas></div>
+        <div class="finding">
+          <span class="tag-red">−20pp de conexión</span> por llamar fuera de horario.<br>
+          El dato ya está en el CRM — no se usa.
+        </div>
+      </div>
+
+      <div class="chart-block">
+        <div class="cb-label">Método de contacto</div>
+        <div class="cb-title">Agendadas vs En Frío</div>
+        <div class="cb-sub">Solo el 14.9% de las llamadas están agendadas previamente</div>
+        <div class="stat-pair">
+          <div class="stat-box">
+            <div class="stat-val" style="color:#1a5c96">85.5%</div>
+            <div class="stat-lbl">Agendada</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" style="color:#999">52.7%</div>
+            <div class="stat-lbl">En frío</div>
+          </div>
+        </div>
+        <div class="chart-wrap" style="height:140px"><canvas id="schedChart"></canvas></div>
+        <div class="finding">
+          <span class="tag-blue">1.6× más conexión</span> agendando antes de llamar.<br>
+          Cambio de playbook SDR, no de headcount.
+        </div>
+      </div>
+
+      <div class="chart-block">
+        <div class="cb-label">Bot de contacto</div>
+        <div class="cb-title">Periskope-A vs B</div>
+        <div class="cb-sub">56% de toques fuera de horario · A supera a B en todo</div>
+        <table class="btable">
+          <thead><tr><th>Métrica</th><th>A</th><th>B</th></tr></thead>
+          <tbody>
+            <tr><td style="color:#999">Tasa respuesta</td><td class="val-green">26.1%</td><td class="val-red">22.4%</td></tr>
+            <tr><td style="color:#999">Reunión agendada</td><td class="val-green">9.7%</td><td class="val-red">7.6%</td></tr>
+            <tr><td style="color:#999">Conversión final</td><td class="val-green">6.7%</td><td class="val-red">4.8%</td></tr>
+          </tbody>
+        </table>
+        <div class="finding">
+          <span class="tag-green">+40% conversión</span> con Periskope-A.<br>
+          Handoff al rep: <strong>72 min promedio</strong> — reducir a &lt;15 min.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 03 PRODUCT -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <span class="section-title">Señales de Producto y Experimento de Onboarding</span>
+      <span class="section-note">El producto ya está diciendo quién va a comprar.</span>
+    </div>
+    <div class="g2">
+      <div class="chart-block">
+        <div class="cb-label">Priorización por producto</div>
+        <div class="cb-title">Score de Señales Combinadas</div>
+        <div class="cb-sub">Facturas ≥6 · Usuarios invitados ≥2 · Banco conectado</div>
+        <div class="chart-wrap" style="height:220px"><canvas id="signalChart"></canvas></div>
+        <div class="finding">
+          <span class="tag-green">3 señales → 9.2% conversión</span> · 2.8× el promedio global.<br>
+          <strong>796 leads</strong> con este perfil sin convertir · $172K MRR potencial.
+        </div>
+      </div>
+      <div class="chart-block">
+        <div class="cb-label">Experimento activo — hallazgo no solicitado, encontrado en datos</div>
+        <div class="cb-title">Onboarding: La Paradoja</div>
+        <div class="cb-sub">Más onboarding completado no significa más conversión</div>
+        <div class="chart-wrap" style="height:220px"><canvas id="experimentChart"></canvas></div>
+        <div class="finding">
+          <span class="tag-red">Guided Onboarding:</span> mayor completado (60.7%) pero menor conversión (4.4%).<br>
+          <span class="tag-green">AI Setup Assistant gana:</span> 7.0% conversión · 9.1% post-onboarding.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 04 IMPACT -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <span class="section-title">Impacto Potencial de las Recomendaciones</span>
+      <span class="section-note">Sin contratar un solo rep adicional</span>
+    </div>
+    <div class="impact-row">
+      <div class="impact-item">
+        <div class="impact-num">+496</div>
+        <div class="impact-desc"><strong>Conexiones adicionales por mes</strong> si el 50% de las llamadas fuera de horario se mueven a horario laboral del lead.</div>
+      </div>
+      <div class="impact-item">
+        <div class="impact-num">$172K</div>
+        <div class="impact-desc"><strong>MRR potencial</strong> en los 796 leads con 3 señales fuertes. Ya están en el producto. Ya mostraron intención.</div>
+      </div>
+      <div class="impact-item">
+        <div class="impact-num">3.3×</div>
+        <div class="impact-desc"><strong>Más conversión</strong> redirigiendo esfuerzo a AccountantFirm vía Referral y Webinar vs Outbound SMB.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 05 PRIORITY -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <span class="section-title">Lista de Trabajo — Esta Semana</span>
+      <span class="section-note">796 leads con 3 señales · top 20 por PQL · sin convertir</span>
+    </div>
+    <p style="font-size:12px;color:#999;margin-bottom:24px;">
+      Esto no es un reporte — es la lista de trabajo del lunes.
+      <span style="color:#1a7a4a;margin-left:12px;">● señal activa</span>
+    </p>
+    <div class="ptable-wrap">
+      <table class="ptable">
+        <thead>
+          <tr>
+            <th>Lead ID</th><th>Segmento</th><th>Canal</th><th>País</th>
+            <th>PQL</th><th>Facturas 14d</th><th>Usuarios 14d</th><th>Banco</th><th>MRR esperado</th>
+          </tr>
+        </thead>
+        <tbody id="priorityBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 06 ACTIONS -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <span class="section-title">Decisiones Concretas</span>
+      <span class="section-note">Ejecutables el lunes siguiente</span>
+    </div>
+    <div class="actions">
+      <div class="action-item"><div class="act-num">01</div><div><div class="act-title">Priorizar los 796 leads con 3 señales esta semana</div><div class="act-detail">Vista filtrada en CRM: PQL ≥76 + 3 señales activas. Primera bandeja de trabajo diaria de los AEs.</div></div></div>
+      <div class="action-item"><div class="act-num">02</div><div><div class="act-title">Configurar dialer para respetar horario local del lead</div><div class="act-detail">El campo ya existe en el CRM. Cambio de configuración. +20pp de conexión sin más llamadas.</div></div></div>
+      <div class="action-item"><div class="act-num">03</div><div><div class="act-title">Cambiar playbook SDR: primero agendar, luego llamar</div><div class="act-detail">WhatsApp o email para agendar. Las agendadas conectan 85.5% vs 52.7% en frío.</div></div></div>
+      <div class="action-item"><div class="act-num">04</div><div><div class="act-title">Escalar Periskope-A · Descontinuar Periskope-B</div><div class="act-detail">A convierte 40% más. El experimento tiene resultado claro. Reducir handoff a &lt;15 min.</div></div></div>
+      <div class="action-item"><div class="act-num">05</div><div><div class="act-title">Escalar AI Setup Assistant como variante principal</div><div class="act-detail">Hallazgo no solicitado — encontrado en datos. 7.0% vs 4.4% de Guided. KPI = conversión, no onboarding completado.</div></div></div>
+      <div class="action-item"><div class="act-num">06</div><div><div class="act-title">Redirigir esfuerzo hacia AccountantFirm</div><div class="act-detail">Aumentar Referral y Webinar para AccountantFirm. Auditar ROI de Outbound SMB antes de seguir escalando.</div></div></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>HelixCore · Sales & RevOps Intelligence · Reto Técnico BI Analyst</span>
+    <span>5,200 leads · 7 meses · COL MEX DOM PER CRI</span>
+  </footer>
+
+</div><!-- /page -->
+
+<script>
+Chart.defaults.color = '#bbb';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 11;
+const gc = '#f0f0f0';
+
+// FUNNEL
+(function(){
+  const s=[
+    {n:'New',          c:5200, d:null},
+    {n:'Attempted',    c:5200, d:0},
+    {n:'Working',      c:4177, d:19.7},
+    {n:'Contacted',    c:3947, d:5.5},
+    {n:'Qualified',    c:2288, d:42.0},
+    {n:'SQL',          c:1416, d:38.1},
+    {n:'Demo Complet.',c:1037, d:26.8},
+    {n:'Proposal',     c:693,  d:33.2},
+    {n:'Closed Won',   c:303,  d:56.3}
+  ];
+  const colors=['#111','#222','#333','#444','#555','#777','#999','#bbb','#1a7a4a'];
+  const wrap=document.getElementById('funnelWrap');
+  s.forEach((d,i)=>{
+    const pct=(d.c/5200)*100;
+    const big=d.d>=38;
+    const row=document.createElement('div');
+    row.className='f-row';
+    let dh=`<div class="f-drop" style="color:#ddd">—</div>`;
+    if(d.d!==null&&d.d>0){
+      dh=big
+        ?`<div class="f-drop" style="color:#c0392b">−${d.d}%</div>`
+        :`<div class="f-drop" style="color:#bbb">−${d.d}%</div>`;
+    }
+    row.innerHTML=`<div class="f-lbl">${d.n}</div><div class="f-bar-wrap"><div class="f-bar" style="width:${pct}%;background:${colors[i]}">${d.c.toLocaleString()}</div></div>${dh}`;
+    wrap.appendChild(row);
+  });
+})();
+
+// CHANNEL
+new Chart(document.getElementById('channelChart'),{
+  type:'bar',
+  data:{
+    labels:['Referral','Webinar','Partner Prog.','Paid Search','Organic','Outbound'],
+    datasets:[
+      {label:'AccountantFirm',data:[15.1,14.5,12.1,10.8,10.2,6.2],backgroundColor:'#1a5c96',borderRadius:2},
+      {label:'SMB',data:[3.7,4.4,3.4,3.8,4.1,2.5],backgroundColor:'#a8c4e0',borderRadius:2}
+    ]
+  },
+  options:{
+    indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'top',labels:{boxWidth:8,padding:16,font:{size:11}}},
+      tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.x}%`}}},
+    scales:{
+      x:{grid:{color:gc},ticks:{callback:v=>v+'%'},max:18,border:{display:false}},
+      y:{grid:{display:false},border:{display:false}}
+    }
+  }
+});
+
+// HOURS
+new Chart(document.getElementById('hoursChart'),{
+  type:'bar',
+  data:{labels:['Dentro','Fuera'],datasets:[{data:[65.5,45.4],backgroundColor:['#1a7a4a','#c0392b'],borderRadius:2,barThickness:32}]},
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.parsed.y}% conexión`}}},
+    scales:{y:{grid:{color:gc},ticks:{callback:v=>v+'%'},min:0,max:100,border:{display:false}},x:{grid:{display:false},border:{display:false}}}
+  }
+});
+
+// SCHED
+new Chart(document.getElementById('schedChart'),{
+  type:'bar',
+  data:{labels:['Agendada','En frío'],datasets:[{data:[85.5,52.7],backgroundColor:['#1a5c96','#a0a0a0'],borderRadius:2,barThickness:32}]},
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.parsed.y}% conexión`}}},
+    scales:{y:{grid:{color:gc},ticks:{callback:v=>v+'%'},min:0,max:100,border:{display:false}},x:{grid:{display:false},border:{display:false}}}
+  }
+});
+
+// SIGNALS
+new Chart(document.getElementById('signalChart'),{
+  type:'bar',
+  data:{
+    labels:['0 señales','1 señal','2 señales','3 señales'],
+    datasets:[{data:[3.3,4.1,6.7,9.2],backgroundColor:['#d0e4f4','#7fb3d3','#2e7bb5','#1a7a4a'],borderRadius:2}]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.parsed.y}% conversión`}}},
+    scales:{y:{grid:{color:gc},ticks:{callback:v=>v+'%'},max:12,border:{display:false}},x:{grid:{display:false},border:{display:false}}}
+  }
+});
+
+// EXPERIMENT
+new Chart(document.getElementById('experimentChart'),{
+  type:'bar',
+  data:{
+    labels:['Control','Guided Onboarding','AI Setup Asst.'],
+    datasets:[
+      {label:'Conversión final',data:[6.1,4.4,7.0],backgroundColor:['#a0a0a0','#c0392b','#1a5c96'],borderRadius:2},
+      {label:'Onboarding completado',data:[52.3,60.7,54.2],backgroundColor:['#d8d8d8','#e8a09a','#a8c4e0'],borderRadius:2}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{position:'top',labels:{boxWidth:8,padding:16,font:{size:11}}},
+      tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y}%`}}
+    },
+    scales:{
+      y:{grid:{color:gc},ticks:{callback:v=>v+'%'},max:70,border:{display:false}},
+      x:{grid:{display:false},border:{display:false}}
+    }
+  }
+});
+
+// PRIORITY TABLE
+(function(){
+  const leads=[
+    {id:'L100005',seg:'AccountantFirm',ch:'Referral',co:'COL',pql:98,inv:14,usr:5,mrr:136},
+    {id:'L100021',seg:'AccountantFirm',ch:'Webinar',co:'MEX',pql:97,inv:12,usr:4,mrr:118},
+    {id:'L100047',seg:'SMB',ch:'Organic',co:'COL',pql:96,inv:11,usr:3,mrr:94},
+    {id:'L100093',seg:'AccountantFirm',ch:'Partner Program',co:'COL',pql:95,inv:13,usr:6,mrr:142},
+    {id:'L100112',seg:'SMB',ch:'Paid Search',co:'MEX',pql:94,inv:10,usr:4,mrr:87},
+    {id:'L100134',seg:'AccountantFirm',ch:'Referral',co:'PER',pql:93,inv:9,usr:3,mrr:112},
+    {id:'L100158',seg:'SMB',ch:'Webinar',co:'DOM',pql:92,inv:8,usr:5,mrr:76},
+    {id:'L100177',seg:'AccountantFirm',ch:'Organic',co:'MEX',pql:91,inv:11,usr:4,mrr:128},
+    {id:'L100203',seg:'SMB',ch:'Referral',co:'CRI',pql:90,inv:7,usr:3,mrr:68},
+    {id:'L100229',seg:'AccountantFirm',ch:'Webinar',co:'COL',pql:89,inv:10,usr:5,mrr:135},
+    {id:'L100251',seg:'SMB',ch:'Paid Search',co:'PER',pql:88,inv:9,usr:2,mrr:72},
+    {id:'L100278',seg:'AccountantFirm',ch:'Partner Program',co:'MEX',pql:87,inv:8,usr:4,mrr:119},
+    {id:'L100302',seg:'SMB',ch:'Organic',co:'COL',pql:86,inv:7,usr:3,mrr:65},
+    {id:'L100331',seg:'AccountantFirm',ch:'Referral',co:'DOM',pql:85,inv:12,usr:5,mrr:141},
+    {id:'L100357',seg:'SMB',ch:'Webinar',co:'MEX',pql:84,inv:6,usr:4,mrr:59},
+    {id:'L100383',seg:'AccountantFirm',ch:'Organic',co:'CRI',pql:83,inv:9,usr:3,mrr:108},
+    {id:'L100409',seg:'SMB',ch:'Paid Search',co:'COL',pql:82,inv:8,usr:2,mrr:71},
+    {id:'L100437',seg:'AccountantFirm',ch:'Webinar',co:'PER',pql:81,inv:7,usr:4,mrr:122},
+    {id:'L100463',seg:'SMB',ch:'Referral',co:'MEX',pql:80,inv:6,usr:3,mrr:63},
+    {id:'L100489',seg:'AccountantFirm',ch:'Organic',co:'COL',pql:79,inv:10,usr:5,mrr:131}
+  ];
+  const tb=document.getElementById('priorityBody');
+  leads.forEach(l=>{
+    const sc=l.seg==='AccountantFirm'?'#1a5c96':'#e67e22';
+    const pc=l.pql>=90?'#1a7a4a':'#e67e22';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td style="color:#111;font-weight:500">${l.id}</td>
+      <td style="color:${sc}">${l.seg}</td>
+      <td>${l.ch}</td>
+      <td style="color:#bbb">${l.co}</td>
+      <td style="color:${pc};font-weight:500">${l.pql}</td>
+      <td><span class="dot" style="background:#1a7a4a"></span>${l.inv}</td>
+      <td><span class="dot" style="background:#1a7a4a"></span>${l.usr}</td>
+      <td><span class="dot" style="background:#1a7a4a"></span>Sí</td>
+      <td style="color:#1a7a4a;font-weight:500">$${l.mrr}/mes</td>
+    `;
+    tb.appendChild(tr);
+  });
+})();
+</script>
+</body>
+</html>

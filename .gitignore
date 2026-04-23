@@ -1,0 +1,12 @@
+# Dataset — no subir datos al repo
+*.csv
+dashboard_data.json
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
